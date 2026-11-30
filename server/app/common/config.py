@@ -42,9 +42,11 @@ class Settings(BaseSettings):
     database_url: str = Field(..., description="MySQL 异步连接串")
 
     # JWT
-    # app/common/config.py
     jwt_secret: str = Field(..., description="JWT 签名密钥")
     jwt_ttl_millis: int = Field(..., gt=0, description="JWT 有效期（毫秒）")
+
+    # API KEY 加密
+    aes_key: str = Field(..., description="AES-256-GCM 主密钥，Base64 编码的 32 字节")
 
 
 

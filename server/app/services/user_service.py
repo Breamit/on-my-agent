@@ -77,7 +77,7 @@ async def login(db: AsyncSession , dto: UserLoginDTO) -> str:
     else:
         return create_jwt(
             {
-                "uid": user.id,
+                "user_id": user.id,
                 "username": user.username
             }
         )

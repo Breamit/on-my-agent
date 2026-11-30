@@ -5,6 +5,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.common.context import context
 from app.common.errors import AppError
 from app.common.jwt import parse_jwt
 from app.common.response import Result
@@ -55,12 +56,16 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 content=Result.fail(exc.code, exc.message).model_dump(),
             )
 
-        user_id = payload.get("sub")
+        user_id = payload.get("user_id")
         if not user_id:
             return JSONResponse(
                 status_code=401,
                 content=Result.fail(1002, "Token 无效").model_dump(),
             )
 
-        request.state.user_id = user_id   # 后面接口直接取
-        return await call_next(request)
+        request.state.user_id = user_id   # 接口里也可以直接用 request
+        ctx_token = context.set(payload)
+        try:
+            return await call_next(request)
+        finally:
+            context.reset(ctx_token)
