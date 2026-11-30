@@ -7,7 +7,7 @@ SET time_zone = '+00:00';
 -- 1. 用户表
 CREATE TABLE `user` (
   `id` char(36) NOT NULL,
-  `username` varchar(64) NOT NULL,
+  `username` varchar(64) NOT NULL UNIQUE,
   `nickname` varchar(64) NOT NULL DEFAULT '',
   `password` varchar(255) NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,

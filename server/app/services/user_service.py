@@ -1,43 +1,85 @@
-"""用户业务逻辑。"""
+"""用户业务：业务判断 + 事务，数据访问交给 Repository。"""
 
-import bcrypt
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+import uuid
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.errors import AppError
+from app.common.response import PageResult
 from app.models.user import User
-from app.schemas import UserCreateDTO, UserVO
-
-
-def hash_password(password: str) -> str:
-    """用 bcrypt 生成密码哈希。"""
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-
-
-def verify_password(password: str, hashed: str) -> bool:
-    """校验明文密码和哈希是否匹配。"""
-    return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
+from app.repositories import user_repo
+from app.schemas.user import (UserCreateDTO, UserLoginDTO, UserModifyDTO,
+                              UserVO)
+from app.utils.password import bcrypt, equals
+from app.common.jwt import create_jwt
 
 
 async def create_user(db: AsyncSession, dto: UserCreateDTO) -> UserVO:
-    """创建用户：查重、哈希密码、入库。"""
-    exists = await db.scalar(select(User.id).where(User.username == dto.username))
-    if exists:
+    """创建用户：查重 → 组装实体 → 交给 Repo 入库 → 提交 → 转 VO。"""
+    if await user_repo.select_by_username(db, dto.username):
         raise AppError(2002, "用户名已存在")
 
     user = User(
+        id=str(uuid.uuid4()),
         username=dto.username,
-        nickname=dto.nickname or dto.username,
-        password=hash_password(dto.password),
+        nickname=dto.nickname,
+        password=bcrypt(dto.password),
     )
-    db.add(user)
-    try:
-        await db.commit()
-    except IntegrityError:
-        # 并发情况下唯一索引兜底
-        await db.rollback()
-        raise AppError(2002, "用户名已存在") from None
+    user_repo.add(db, user)
+    await db.commit()
 
-    await db.refresh(user)
     return UserVO.model_validate(user)
+
+async def delete_user(db: AsyncSession, user_id: str) -> bool:
+    """删除用户：Repo 执行删除，Service 提交事务。"""
+    deleted = await user_repo.delete_by_id(db, user_id)
+    await db.commit()
+    return deleted
+
+async def modify_user(
+    db: AsyncSession, user_id: str, dto: UserModifyDTO
+) -> UserVO:
+    """按主键定位用户，修改昵称 / 密码。"""
+    user = await user_repo.get_by_id(db, user_id)
+    if user is None:
+        raise AppError(2001, "用户不存在")
+
+    if dto.new_password is not None and dto.old_password is not None:
+        if dto.new_password == dto.old_password:
+            raise AppError(1001, "新旧密码不得一致")
+        if not equals(dto.old_password, user.password):
+            raise AppError(1001, "旧密码不正确")
+        user.password = bcrypt(dto.new_password)
+
+    if dto.nickname is not None:
+        user.nickname = dto.nickname
+
+    await db.commit()
+    return UserVO.model_validate(user)
+
+async def list_users(db: AsyncSession , page: int , page_size: int , keyword: str) -> PageResult[UserVO]:
+    pr = PageResult()
+    count = await user_repo.count_by_keyword(db , keyword)
+    pr.page = page
+    pr.page_size = page_size
+    pr.total = count
+    res = await user_repo.list_by_keyword(db , page , page_size , keyword)
+    pr.items = res
+    return pr
+
+async def login(db: AsyncSession , dto: UserLoginDTO) -> str:
+    # 先检查密码是否正确
+    # 加密的密码
+    user = await user_repo.select_by_username(db , dto.username)
+    if not equals(raw_password= dto.password , stored_hash=user.password):
+        # 密码未通过
+        raise AppError("密码错误")
+    else:
+        return create_jwt(
+            {
+                "uid": user.id,
+                "username": user.username
+            }
+        )
+
+

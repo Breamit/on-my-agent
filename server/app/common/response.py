@@ -1,11 +1,11 @@
-"""统一响应体（对应 SpringBoot 里的 Result<T> / 全局返回包装）。
+"""统一响应体（对应 SpringBoot 里的 Result<T>）。
 
 所有接口统一返回：{ "code": 0, "message": "success", "data": ... }
 """
 
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 T = TypeVar("T")
 
@@ -24,10 +24,29 @@ class Result(BaseModel, Generic[T]):
         return cls(code=code, message=message, data=None)
 
 
-class PageVO(BaseModel, Generic[T]):
-    """分页响应体。"""
+class PageResult(BaseModel, Generic[T]):
+    """分页数据，作为 Result.data 返回。
 
-    total: int
-    page: int
-    page_size: int
-    items: list[T]
+    page 从 1 开始；offset = (page - 1) * page_size。
+    """
+
+    total: int = 0
+    page: int = 1
+    page_size: int = 20
+    items: list[T] = Field(default_factory=list)
+
+    # @classmethod
+    # def ok(
+    #     cls,
+    #     items: list[T],
+    #     total: int,
+    #     page: int = 1,
+    #     page_size: int = 20,
+    # ) -> "PageResult[T]":
+    #     """构造成功页。total 是总条数，不能从 items 推导。"""
+    #     return cls(total=total, page=page, page_size=page_size, items=items)
+
+    # @classmethod
+    # def fail(cls, page: int = 1, page_size: int = 20) -> "PageResult[T]":
+    #     """返回空页；错误码和文案仍由外层 Result.fail 表达。"""
+    #     return cls(total=0, page=page, page_size=page_size, items=[])

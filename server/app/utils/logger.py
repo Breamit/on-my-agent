@@ -1,17 +1,13 @@
-"""统一日志配置。
+"""统一日志配置，用法接近 SLF4J。
 
-特性：
-- 控制台 + 按大小滚动的文件日志，默认写入 server/logs/app.log
-- 时间统一使用 UTC
-- 每次请求分配 request_id，并回写到响应头 X-Request-ID
-- 对 api_key、password、token 等敏感字段做脱敏
+日志级别、目录、滚动策略由 .env 中的 APP_LOG_* 配置，不在业务代码里写死。
+业务模块按名字取 Logger 即可：
 
-使用方式：
-    from app.common.logging import setup_logging
-    setup_logging()
+    from app.utils.logger import get_logger
+    logger = get_logger(__name__)
+    logger.info("...")
 
-业务模块直接使用标准库：
-    logger = logging.getLogger(__name__)
+请求级 request_id 由 main.py 的中间件写入，日志格式自动带上。
 """
 
 import logging
@@ -39,6 +35,11 @@ _SENSITIVE_INLINE = re.compile(
     r"(\s*[=:]\s*)"
     r"([^\s,;\"'}\]]+)"
 )
+
+
+def get_logger(name: str) -> logging.Logger:
+    """按模块名获取 Logger（对应 SLF4J 的 LoggerFactory.getLogger）。"""
+    return logging.getLogger(name)
 
 
 def mask_secret(value: str, keep: int = 4) -> str:
@@ -145,9 +146,8 @@ def setup_logging() -> None:
     file_handler._oma_handler = True  # type: ignore[attr-defined]
     root.addHandler(file_handler)
 
-    # 降低第三方库噪音；请求访问日志由 main.py 的中间件统一输出
+    # 降低第三方库噪音
     for name in (
-        "uvicorn.access",
         "sqlalchemy.engine",
         "httpx",
         "httpx2",

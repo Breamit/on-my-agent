@@ -1,7 +1,6 @@
-"""应用配置
+"""应用配置。
 
-所有配置项都来自环境变量或 server/.env，代码里不提供默认值。
-配置优先级：环境变量 > .env 文件。
+配置来自环境变量或 server/.env，优先级：环境变量 > .env 文件。
 缺少必填项时启动直接失败，避免带着错误配置运行。
 """
 
@@ -10,7 +9,7 @@ from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# server/ 目录，.env 就放在这里
+# server/ 目录，.env、script.sql 都放在这里
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -18,7 +17,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
-        env_prefix="APP_",  # 环境变量统一加 APP_ 前缀，如 APP_PORT=8000
+        env_prefix="APP_",
         extra="ignore",
     )
 
@@ -43,24 +42,10 @@ class Settings(BaseSettings):
     database_url: str = Field(..., description="MySQL 异步连接串")
 
     # JWT
+    # app/common/config.py
     jwt_secret: str = Field(..., description="JWT 签名密钥")
-    jwt_expire_minutes: int = Field(..., gt=0, description="JWT 有效期，单位分钟")
+    jwt_ttl_millis: int = Field(..., gt=0, description="JWT 有效期（毫秒）")
 
-    # API KEY 加密
-    aes_key: str = Field(..., description="AES-256-GCM 密钥，Base64 编码的 32 字节")
-
-    # 管理员
-    admin_usernames: list[str] = Field(..., description="管理员用户名列表")
-
-    # 工作区与技能
-    workspace_root: str = Field(..., description="用户工作区根目录")
-    skill_root: str = Field(..., description="技能目录")
-
-    # 运行限制
-    max_upload_size: int = Field(..., gt=0, description="单文件上传大小上限，单位字节")
-    llm_timeout: int = Field(..., gt=0, description="模型请求超时，单位秒")
-    skill_timeout: int = Field(..., gt=0, description="技能执行超时，单位秒")
-    agent_max_turns: int = Field(..., ge=1, le=50, description="Agent 最大循环轮数")
 
 
 # 全局唯一配置对象，其他模块直接 from app.common.config import settings

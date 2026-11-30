@@ -1,19 +1,21 @@
-"""用户表。"""
+"""用户实体，对应 `user` 表。"""
 
-from uuid import uuid4
+from datetime import datetime
 
-from sqlalchemy import String
+from sqlalchemy import DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, TimestampMixin
+from app.models.base import Base
 
 
-class User(TimestampMixin, Base):
+class User(Base):
     __tablename__ = "user"
 
-    id: Mapped[str] = mapped_column(
-        String(36), primary_key=True, default=lambda: str(uuid4())
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True)
+    nickname: Mapped[str] = mapped_column(String(64), default="")
+    password: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
     )
-    username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    nickname: Mapped[str] = mapped_column(String(64), nullable=False)
-    password: Mapped[str] = mapped_column(String(255), nullable=False)
