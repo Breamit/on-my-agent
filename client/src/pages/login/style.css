@@ -1,0 +1,116 @@
+.login-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--color-bg-page);
+}
+
+.login-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: calc(env(safe-area-inset-top) + 48px);
+  padding: env(safe-area-inset-top) 8px 0;
+}
+
+.login-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px calc(48px + env(safe-area-inset-bottom));
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-primary-weak);
+  color: var(--color-primary);
+}
+
+.login-title {
+  font-size: var(--font-size-xxl);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.login-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.login-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-input-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.login-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.login-input:focus {
+  border-color: var(--color-primary);
+  background-color: var(--color-input-bg-focus);
+}
+
+.login-submit {
+  height: 48px;
+  margin-top: 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.login-submit:active:not(:disabled) {
+  background-color: var(--color-primary-pressed);
+}
+
+.login-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

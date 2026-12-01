@@ -1,142 +1,75 @@
-import type { SVGProps } from 'react';
+import type { HTMLAttributes } from 'react';
 
-/** 图标统一入参：size 控制宽高，其余属性透传到 svg */
-type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+/**
+ * 图标统一从 src/assets/icons/*.svg 读取，文件名即图标名。
+ * 替换图标直接改对应 svg 文件；新增图标把文件放进目录即可，无需改这里。
+ */
+const iconModules = import.meta.glob('../assets/icons/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
 
-/** 顶部左侧菜单（打开历史对话） */
-export function MenuIcon({ size = 22, ...props }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </svg>
-  );
+/** 文件名 -> svg 源码 */
+const ICONS: Record<string, string> = {};
+for (const [path, raw] of Object.entries(iconModules)) {
+  const name = path.slice(path.lastIndexOf('/') + 1).replace(/\.svg$/, '');
+  ICONS[name] = raw;
 }
 
-/** 添加附件 / 更多操作 */
-export function PlusIcon({ size = 22, ...props }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
+/** 已知图标名；目录里新增的文件也可以直接按文件名传入 */
+export type IconName =
+  | 'menu'
+  | 'plus'
+  | 'send'
+  | 'settings'
+  | 'chevron-left'
+  | 'chevron-right'
+  | 'close'
+  | 'atom'
+  | 'globe'
+  | 'camera'
+  | 'folder'
+  | 'image'
+  | 'workspace'
+  | 'copy'
+  | 'regenerate'
+  | 'follow-up'
+  | 'more'
+  | 'user'
+  | 'data'
+  | 'appearance'
+  | 'font'
+  | 'model'
+  | 'prompt'
+  | 'support'
+  | 'skills'
+  | 'check'
+  | (string & {});
+
+export interface IconProps
+  extends Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'dangerouslySetInnerHTML'> {
+  /** 图标名，对应 assets/icons 下的文件名 */
+  name: IconName;
+  /** 宽高，默认 24 */
+  size?: number;
 }
 
-/** 发送消息 */
-export function SendIcon({ size = 20, ...props }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M12 19V5M6 11l6-6 6 6" />
-    </svg>
-  );
-}
+/** 渲染 svg 图标，颜色跟随父级 color / currentColor */
+export function Icon({ name, size = 24, className, style, ...props }: IconProps) {
+  const raw = ICONS[name];
+  if (!raw) {
+    console.warn(`图标文件不存在：${name}.svg`);
+    return null;
+  }
 
-/** 设置 */
-export function SettingsIcon({ size = 20, ...props }: IconProps) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+    <span
+      className={className ? `icon ${className}` : 'icon'}
+      style={{ width: size, height: size, ...style }}
       aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: raw }}
       {...props}
-    >
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
-    </svg>
-  );
-}
-
-/** 返回 */
-export function ChevronLeftIcon({ size = 22, ...props }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M15 5l-7 7 7 7" />
-    </svg>
-  );
-}
-
-/** 右侧箭头（列表可进入） */
-export function ChevronRightIcon({ size = 18, ...props }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M9 5l7 7-7 7" />
-    </svg>
-  );
-}
-
-/** 关闭 */
-export function CloseIcon({ size = 22, ...props }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
+    />
   );
 }

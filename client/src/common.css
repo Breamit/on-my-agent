@@ -1,23 +1,58 @@
+@import "tailwindcss";
+
+/* Streamdown 使用 Tailwind 工具类，需要显式扫描它的产物 */
+@source "../node_modules/streamdown/dist/*.js";
+
+/*
+ * Streamdown 依赖 shadcn 的 token。
+ * 这里用 inline 方式映射到项目自己的主题变量，保证亮暗主题跟随切换。
+ */
+@theme inline {
+  --color-background: var(--color-bg-page);
+  --color-foreground: var(--color-text);
+  --color-muted: var(--color-bg-subtle);
+  --color-muted-foreground: var(--color-text-secondary);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-sidebar: var(--color-sidebar-bg);
+  --color-sidebar-foreground: var(--color-text);
+}
+
+/*
+ * Streamdown 的 bg-primary / border-border 需要这两个主题键，
+ * 实际取值由 :root 默认值和 theme.json 覆盖，这里仅用于生成工具类。
+ */
+@theme {
+  --color-primary: #4e6ef2;
+  --color-border: #e7e8ec;
+}
+
 /*
  * 全局样式与主题默认值。
  * :root 中的颜色 / 圆角 / 字号会由 public/theme.json 在启动时覆盖，
  * 这里保留一份默认值，保证配置缺失时界面仍然完整。
  */
 :root {
-  /* 颜色 */
+  /* 颜色（与 theme.json 的 light 主题保持一致） */
   --color-primary: #4e6ef2;
   --color-primary-pressed: #3d5de0;
-  --color-primary-weak: rgba(78, 110, 242, 0.1);
-  --color-bg: #ffffff;
+  --color-primary-weak: #4e6ef21a;
+  --color-on-primary: #ffffff;
+  --color-bg-page: #ffffff;
   --color-bg-subtle: #f5f6f8;
   --color-surface: #ffffff;
+  --color-header-bg: #ffffff;
+  --color-sidebar-bg: #ffffff;
+  --color-input-bg: #f5f6f8;
+  --color-input-bg-focus: #ffffff;
   --color-text: #101010;
   --color-text-secondary: #6f7683;
   --color-text-tertiary: #9da3ae;
-  --color-border: #e7e8ec;
   --color-icon: #101010;
-  --color-hover: rgba(16, 16, 16, 0.05);
-  --color-mask: rgba(0, 0, 0, 0.28);
+  --color-icon-secondary: #6f7683;
+  --color-border: #e7e8ec;
+  --color-divider: #eef0f3;
+  --color-hover: #1010100d;
+  --color-mask: #00000047;
   --color-bubble-user-bg: #4e6ef2;
   --color-bubble-user-text: #ffffff;
   --color-bubble-ai-bg: #f2f3f5;
@@ -61,7 +96,7 @@ body,
 }
 
 body {
-  background-color: var(--color-bg);
+  background-color: var(--color-bg-page);
   color: var(--color-text);
   font-family: var(--font-family-base);
   font-size: var(--font-size-md);
@@ -97,6 +132,22 @@ button:focus-visible {
 ul,
 ol {
   list-style: none;
+}
+
+/* 通用图标容器：尺寸由 size 控制，svg 自动铺满，颜色继承 currentColor */
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  color: inherit;
+}
+
+.icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* 通用图标按钮，保证移动端点击区域 */

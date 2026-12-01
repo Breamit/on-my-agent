@@ -1,0 +1,214 @@
+.message {
+  display: flex;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.message.is-user {
+  justify-content: flex-end;
+}
+
+.message.is-assistant {
+  justify-content: flex-start;
+}
+
+.message-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 92%;
+}
+
+.message.is-user .message-body {
+  align-items: flex-end;
+  max-width: 82%;
+}
+
+.message-bubble {
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: 1.6;
+  word-break: break-word;
+  animation: message-in 200ms var(--motion-ease);
+}
+
+.message.is-user .message-bubble {
+  background-color: var(--color-bubble-user-bg);
+  color: var(--color-bubble-user-text);
+  border-bottom-right-radius: var(--radius-xs);
+  white-space: pre-wrap;
+}
+
+.message.is-assistant .message-bubble {
+  background-color: var(--color-bubble-ai-bg);
+  color: var(--color-bubble-ai-text);
+  border-bottom-left-radius: var(--radius-xs);
+}
+
+.message-plain {
+  margin: 0;
+}
+
+/* Markdown 内容跟随气泡排版，去掉首尾多余间距 */
+.message-markdown {
+  overflow-wrap: anywhere;
+}
+
+.message-markdown > :first-child {
+  margin-top: 0;
+}
+
+.message-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+/* 代码块保持正常的代码字重，不跟随正文加粗 */
+.message-markdown pre,
+.message-markdown code,
+.message-markdown [data-streamdown='code-block-header'] {
+  font-weight: 400;
+}
+
+/* 代码块左上角的语言标识往右挪一点 */
+.message-markdown [data-streamdown='code-block-header'] > span:first-child {
+  margin-left: 12px;
+}
+
+/* 气泡下方的操作按钮，保证移动端点击区域 */
+.message-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.message-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.message-action:hover {
+  background-color: var(--color-hover);
+  color: var(--color-text);
+}
+
+.message-action:active {
+  background-color: var(--color-primary-weak);
+  color: var(--color-primary);
+}
+
+/* 长按 / 右键弹出的一级菜单 */
+.message-menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+}
+
+.message-menu-layer.is-open {
+  pointer-events: auto;
+}
+
+.message-menu-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-mask);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity var(--motion-duration) var(--motion-ease);
+}
+
+.message-menu-layer.is-open .message-menu-backdrop {
+  opacity: 1;
+}
+
+.message-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  background-color: var(--color-surface);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: 0 -8px 32px #0000001f;
+  transform: translateY(100%);
+  transition: transform var(--motion-duration) var(--motion-ease);
+}
+
+.message-menu-layer.is-open .message-menu {
+  transform: translateY(0);
+}
+
+.message-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  text-align: left;
+  transition: background-color 150ms ease;
+}
+
+.message-menu-item:hover {
+  background-color: var(--color-hover);
+}
+
+.message-menu-item:active {
+  background-color: var(--color-primary-weak);
+}
+
+.message-menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+.message-menu-label {
+  flex: 1;
+}
+
+.message-menu-cancel {
+  margin-top: 4px;
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+
+.message-menu-cancel:hover {
+  background-color: var(--color-hover);
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

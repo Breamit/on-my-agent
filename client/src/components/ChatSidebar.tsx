@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
-import { CloseIcon, SettingsIcon } from './icons';
+import { useEffect, useState } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { Icon } from './icons';
 import './ChatSidebar.css';
 
 /** 会话摘要，字段后续与会话接口对齐 */
@@ -14,6 +16,9 @@ export interface ConversationGroup {
   items: ConversationItem[];
 }
 
+/** 会话项操作 */
+export type ConversationAction = 'delete' | 'rename' | 'pin' | 'multi';
+
 export interface ChatSidebarProps {
   /** 是否展开 */
   open: boolean;
@@ -26,6 +31,8 @@ export interface ChatSidebarProps {
   onClose?: () => void;
   onSelect?: (id: string) => void;
   onOpenSettings?: () => void;
+  /** 会话项操作回调（预留，业务接入前可选） */
+  onItemAction?: (action: ConversationAction, id: string) => void;
 }
 
 /** 占位会话数据，接入会话接口后删除 */
@@ -51,6 +58,18 @@ const DEMO_GROUPS: ConversationGroup[] = [
   },
 ];
 
+/** 三个点菜单里的操作项 */
+const ITEM_ACTIONS: Array<{ action: ConversationAction; label: string; danger?: boolean }> = [
+  { action: 'pin', label: '置顶' },
+  { action: 'rename', label: '重命名' },
+  { action: 'multi', label: '多选' },
+  { action: 'delete', label: '删除', danger: true },
+];
+
+/** 菜单尺寸，用于贴边时收敛位置 */
+const ITEM_MENU_WIDTH = 148;
+const ITEM_MENU_HEIGHT = 180;
+
 /** 历史对话侧栏：从左侧滑出，覆盖部分做高斯模糊 */
 function ChatSidebar({
   open,
@@ -60,20 +79,54 @@ function ChatSidebar({
   onClose,
   onSelect,
   onOpenSettings,
+  onItemAction,
 }: ChatSidebarProps) {
-  // 支持 Esc 关闭
+  const [itemMenu, setItemMenu] = useState<{ id: string; left: number; top: number } | null>(null);
+
+  // 支持 Esc 关闭：先关菜单，再关侧栏
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose?.();
+      if (event.key !== 'Escape') return;
+      if (itemMenu) {
+        setItemMenu(null);
+        return;
+      }
+      onClose?.();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, itemMenu]);
+
+  // 侧栏关闭时一并收起菜单
+  useEffect(() => {
+    if (!open) setItemMenu(null);
+  }, [open]);
 
   const handleSelect = (id: string) => {
     onSelect?.(id);
     onClose?.();
+  };
+
+  /** 在三个点按钮下方弹出小菜单，并做视口边界收敛 */
+  const openItemMenu = (event: ReactMouseEvent<HTMLButtonElement>, id: string) => {
+    event.stopPropagation();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const left = Math.max(
+      8,
+      Math.min(window.innerWidth - ITEM_MENU_WIDTH - 8, rect.right - ITEM_MENU_WIDTH),
+    );
+    const top = Math.max(
+      8,
+      Math.min(window.innerHeight - ITEM_MENU_HEIGHT - 8, rect.bottom + 4),
+    );
+    setItemMenu({ id, left, top });
+  };
+
+  const handleItemAction = (action: ConversationAction) => {
+    if (!itemMenu) return;
+    onItemAction?.(action, itemMenu.id);
+    setItemMenu(null);
   };
 
   return (
@@ -88,7 +141,7 @@ function ChatSidebar({
             onClick={onClose}
             aria-label="关闭历史对话"
           >
-            <CloseIcon />
+            <Icon name="close" />
           </button>
         </div>
 
@@ -99,13 +152,23 @@ function ChatSidebar({
               <ul>
                 {group.items.map((item) => (
                   <li key={item.id}>
-                    <button
-                      type="button"
-                      className={`sidebar-item ${activeId === item.id ? 'is-active' : ''}`}
-                      onClick={() => handleSelect(item.id)}
-                    >
-                      <span className="sidebar-item-title">{item.title}</span>
-                    </button>
+                    <div className={`sidebar-item ${activeId === item.id ? 'is-active' : ''}`}>
+                      <button
+                        type="button"
+                        className="sidebar-item-main"
+                        onClick={() => handleSelect(item.id)}
+                      >
+                        <span className="sidebar-item-title">{item.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="sidebar-item-more"
+                        onClick={(event) => openItemMenu(event, item.id)}
+                        aria-label={`更多操作：${item.title}`}
+                      >
+                        <Icon name="more" size={18} />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -124,10 +187,39 @@ function ChatSidebar({
             onClick={onOpenSettings}
             aria-label="打开设置"
           >
-            <SettingsIcon />
+            <Icon name="settings" size={20} />
           </button>
         </div>
       </aside>
+
+      {itemMenu &&
+        createPortal(
+          <div className="sidebar-item-menu-layer">
+            <div
+              className="sidebar-item-menu-backdrop"
+              onClick={() => setItemMenu(null)}
+            />
+            <div
+              className="sidebar-item-menu"
+              style={{ left: itemMenu.left, top: itemMenu.top }}
+              role="menu"
+              aria-label="会话操作"
+            >
+              {ITEM_ACTIONS.map((item) => (
+                <button
+                  key={item.action}
+                  type="button"
+                  role="menuitem"
+                  className={`sidebar-item-menu-action ${item.danger ? 'is-danger' : ''}`}
+                  onClick={() => handleItemAction(item.action)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
