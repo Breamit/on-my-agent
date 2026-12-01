@@ -24,6 +24,7 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+passwd.md
 
 # 环境变量、密钥
 .env

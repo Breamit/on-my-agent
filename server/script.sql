@@ -12,6 +12,7 @@ CREATE TABLE `user` (
   `username` varchar(64) NOT NULL UNIQUE,
   `nickname` varchar(64) NOT NULL DEFAULT '',
   `password` varchar(255) NOT NULL,
+  `is_admin` tinyint NOT NULL DEFAULT 0,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -42,7 +43,7 @@ CREATE TABLE `model_config` (
 
 -- 3. 系统提示词
 CREATE TABLE `system_prompts` (
-  `id` int NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
   `user_id` char(36) NULL DEFAULT NULL,
   `name` varchar(256) NOT NULL,
   `prompt` text NOT NULL,
@@ -101,6 +102,8 @@ CREATE TABLE `chat_message` (
 
 -- 初始化默认提示词：必须在写入 session 之前执行。
 -- session.system_prompt 默认值为 0，应用层依赖 system_prompts.id = 0 存在。
+-- id 是自增列，插入 0 必须开启 NO_AUTO_VALUE_ON_ZERO，否则 MySQL 会把 0 当成“取下一个自增值”。
+SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO';
 INSERT INTO `system_prompts`
   (`id`, `user_id`, `name`, `prompt`, `created_at`, `updated_at`, `deleted_at`)
 VALUES

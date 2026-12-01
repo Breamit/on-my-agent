@@ -57,6 +57,14 @@ async def modify_user(
     await db.commit()
     return UserVO.model_validate(user)
 
+async def is_admin(db: AsyncSession, user_id: str | None) -> bool:
+    """判断是否为部署管理员；管理员标记存在 user.is_admin。"""
+    if not user_id:
+        return False
+    user = await user_repo.get_by_id(db, user_id)
+    return bool(user and user.is_admin)
+
+
 async def list_users(db: AsyncSession , page: int , page_size: int , keyword: str) -> PageResult[UserVO]:
     pr = PageResult()
     count = await user_repo.count_by_keyword(db , keyword)

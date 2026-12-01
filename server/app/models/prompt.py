@@ -11,8 +11,8 @@ from app.models.base import Base
 class Prompt(Base):
     __tablename__ = "system_prompts"
 
-    # id 不使用自增：0 为内置默认提示词，新增时由业务层指定
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    # id 自增；0 为内置默认提示词，由初始化脚本显式插入
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     # NULL 表示内置提示词
     user_id: Mapped[str | None] = mapped_column(String(36))
     name: Mapped[str] = mapped_column(String(256))

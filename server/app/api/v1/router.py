@@ -5,8 +5,9 @@
 
 from fastapi import APIRouter
 
-from app.api.v1 import user_controller , model_controller
+from app.api.v1 import user_controller , model_controller , prompt_controller
 
 api_router = APIRouter()
 api_router.include_router(user_controller.router)
 api_router.include_router(model_controller.router)
+api_router.include_router(prompt_controller.router)
