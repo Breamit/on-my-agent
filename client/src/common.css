@@ -1,0 +1,129 @@
+/*
+ * 全局样式与主题默认值。
+ * :root 中的颜色 / 圆角 / 字号会由 public/theme.json 在启动时覆盖，
+ * 这里保留一份默认值，保证配置缺失时界面仍然完整。
+ */
+:root {
+  /* 颜色 */
+  --color-primary: #4e6ef2;
+  --color-primary-pressed: #3d5de0;
+  --color-primary-weak: rgba(78, 110, 242, 0.1);
+  --color-bg: #ffffff;
+  --color-bg-subtle: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-text: #101010;
+  --color-text-secondary: #6f7683;
+  --color-text-tertiary: #9da3ae;
+  --color-border: #e7e8ec;
+  --color-icon: #101010;
+  --color-hover: rgba(16, 16, 16, 0.05);
+  --color-mask: rgba(0, 0, 0, 0.28);
+  --color-bubble-user-bg: #4e6ef2;
+  --color-bubble-user-text: #ffffff;
+  --color-bubble-ai-bg: #f2f3f5;
+  --color-bubble-ai-text: #101010;
+  --color-danger: #e5484d;
+
+  /* 圆角 */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* 字号 */
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 18px;
+  --font-size-xxl: 22px;
+
+  /* 动效（不参与主题配置） */
+  --motion-duration: 240ms;
+  --motion-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --font-family-base: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+/* 通用图标按钮，保证移动端点击区域 */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  color: var(--color-icon);
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.icon-button:hover {
+  background-color: var(--color-hover);
+}
+
+.icon-button:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

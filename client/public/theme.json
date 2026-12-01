@@ -1,0 +1,38 @@
+{
+  "color": {
+    "primary": "#4E6EF2",
+    "primaryPressed": "#3D5DE0",
+    "primaryWeak": "rgba(78, 110, 242, 0.1)",
+    "bg": "#FFFFFF",
+    "bgSubtle": "#F5F6F8",
+    "surface": "#FFFFFF",
+    "text": "#101010",
+    "textSecondary": "#6F7683",
+    "textTertiary": "#9DA3AE",
+    "border": "#E7E8EC",
+    "icon": "#101010",
+    "hover": "rgba(16, 16, 16, 0.05)",
+    "mask": "rgba(0, 0, 0, 0.28)",
+    "bubbleUserBg": "#4E6EF2",
+    "bubbleUserText": "#FFFFFF",
+    "bubbleAiBg": "#F2F3F5",
+    "bubbleAiText": "#101010",
+    "danger": "#E5484D"
+  },
+  "radius": {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "20px",
+    "full": "999px"
+  },
+  "fontSize": {
+    "xs": "12px",
+    "sm": "13px",
+    "md": "14px",
+    "lg": "16px",
+    "xl": "18px",
+    "xxl": "22px"
+  }
+}

@@ -1,0 +1,179 @@
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background-color: var(--color-bg);
+}
+
+/* 顶部栏：三条杠 + 当前对话标题 + 设置 */
+.chat-header {
+  flex: none;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  height: calc(env(safe-area-inset-top) + 48px);
+  padding: env(safe-area-inset-top) 8px 0;
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.chat-title {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+/* 消息区 */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+}
+
+.chat-empty-title {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.chat-empty-tip {
+  font-size: var(--font-size-md);
+}
+
+.message {
+  display: flex;
+}
+
+.message.is-user {
+  justify-content: flex-end;
+}
+
+.message.is-assistant {
+  justify-content: flex-start;
+}
+
+.message-bubble {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-md);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: message-in 200ms var(--motion-ease);
+}
+
+.message.is-user .message-bubble {
+  background-color: var(--color-bubble-user-bg);
+  color: var(--color-bubble-user-text);
+  border-bottom-right-radius: var(--radius-xs);
+}
+
+.message.is-assistant .message-bubble {
+  background-color: var(--color-bubble-ai-bg);
+  color: var(--color-bubble-ai-text);
+  border-bottom-left-radius: var(--radius-xs);
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 底部输入区 */
+.chat-composer {
+  flex: none;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  background-color: var(--color-bg);
+}
+
+.composer-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px;
+  background-color: var(--color-bg-subtle);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.composer-box:focus-within {
+  background-color: var(--color-surface);
+  border-color: var(--color-primary);
+}
+
+.composer-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--color-text-secondary);
+}
+
+.composer-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  max-height: 120px;
+  padding: 8px 2px;
+  border: none;
+  outline: none;
+  background: transparent;
+  resize: none;
+  font-size: var(--font-size-md);
+  line-height: 1.4;
+  color: var(--color-text);
+}
+
+.composer-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.composer-send {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  color: var(--color-bubble-user-text);
+  transition: background-color 150ms ease, opacity 150ms ease, transform 150ms ease;
+}
+
+.composer-send:active:not(:disabled) {
+  transform: scale(0.94);
+  background-color: var(--color-primary-pressed);
+}
+
+.composer-send:disabled {
+  background-color: var(--color-border);
+  color: var(--color-text-tertiary);
+}
