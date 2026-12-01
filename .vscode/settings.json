@@ -12,5 +12,6 @@
     "**/__pycache__/**": true,
     "**/.venv/**": true,
     "**/node_modules/**": true
-  }
+  },
+  "python.REPL.enableREPLSmartSend": false
 }

@@ -64,14 +64,13 @@ CREATE TABLE `session` (
   `input_token_used` bigint NOT NULL DEFAULT 0,
   `output_token_used` bigint NOT NULL DEFAULT 0,
   `is_pinned` tinyint NOT NULL DEFAULT 0,
-  `sort_order` int NOT NULL DEFAULT 0,
   `last_conversation_at` datetime NULL DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `deleted_at` datetime NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_session_user_deleted_last` (`user_id`, `deleted_at`, `last_conversation_at`),
-  KEY `idx_session_user_pinned_sort` (`user_id`, `is_pinned`, `sort_order`),
+  KEY `idx_session_user_pinned` (`user_id`, `is_pinned`),
   KEY `idx_session_model_config_id` (`model_config_id`),
   KEY `idx_session_system_prompt` (`system_prompt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

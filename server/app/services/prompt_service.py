@@ -77,3 +77,9 @@ async def delete_prompt(db: AsyncSession , id : int) ->None:
     )
 
     await db.commit()
+
+# 给其他的service调用
+async def select_prompt_by_id(db: AsyncSession , id: int) -> Prompt:
+    return await db.scalar(
+        select(Prompt).where(Prompt.id == id)
+    )

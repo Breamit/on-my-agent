@@ -125,3 +125,8 @@ async def list_model_configs(
         for model in models
     ]
 
+# 给其他的service调用
+async def select_model_confg_by_id(db: AsyncSession , id: str) -> Model:
+    if id is None:
+        raise AppError(3001 , "ID未知")
+    return await model_repo.get_by_id(db , id , context.data["user_id"])
