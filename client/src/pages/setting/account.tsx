@@ -1,10 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SubmitEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Dialog from '../../components/Dialog';
 import SubPage from '../../components/SubPage';
 import { Icon } from '../../components/icons';
-import { clearJwtToken, hasJwtToken } from '../../services/auth';
+import {
+  clearJwtToken,
+  clearStoredUser,
+  getStoredUser,
+  hasJwtToken,
+  setStoredUser,
+} from '../../services/auth';
+import { getCurrentUser } from '../../services/user';
 import { DEMO_ACCOUNT, updateNickname, updatePassword } from './accountService';
 import './subpages.css';
 
@@ -17,7 +24,17 @@ function getErrorMessage(error: unknown): string {
 /** 账号管理：用户名只读，昵称和密码点击弹窗修改 */
 function SettingAccount() {
   const navigate = useNavigate();
-  const [account, setAccount] = useState(DEMO_ACCOUNT);
+  const [account, setAccount] = useState(() => {
+    const stored = getStoredUser();
+    return stored
+      ? {
+          ...DEMO_ACCOUNT,
+          id: stored.id,
+          username: stored.username,
+          nickname: stored.nickname,
+        }
+      : DEMO_ACCOUNT;
+  });
   const [loggedIn, setLoggedIn] = useState(hasJwtToken);
   const [editMode, setEditMode] = useState<EditMode>(null);
   const [nickname, setNickname] = useState('');
@@ -27,10 +44,39 @@ function SettingAccount() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // 已登录时同步一次服务端用户信息
+  useEffect(() => {
+    if (!loggedIn) return;
+    let cancelled = false;
+
+    getCurrentUser()
+      .then((user) => {
+        if (cancelled) return;
+        const nickname = user.nickname || user.username;
+        setAccount({ ...user, nickname });
+        setStoredUser({ id: user.id, username: user.username, nickname });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // token 失效时拦截器已经清除，这里同步按钮状态
+        if (!hasJwtToken()) {
+          setLoggedIn(false);
+          setAccount(DEMO_ACCOUNT);
+          clearStoredUser();
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loggedIn]);
+
   /** 登录 / 退出登录：以本地 jwt-token 是否存在为准 */
   const handleAuthAction = () => {
     if (loggedIn) {
       clearJwtToken();
+      clearStoredUser();
+      setAccount(DEMO_ACCOUNT);
       setLoggedIn(false);
       return;
     }
@@ -62,8 +108,10 @@ function SettingAccount() {
     setSubmitting(true);
     setError('');
     try {
-      await updateNickname({ nickname });
-      setAccount((prev) => ({ ...prev, nickname: nickname.trim() }));
+      const user = await updateNickname({ userId: account.id, nickname });
+      const nextNickname = user.nickname || nickname.trim();
+      setAccount((prev) => ({ ...prev, ...user, nickname: nextNickname }));
+      setStoredUser({ id: user.id, username: user.username, nickname: nextNickname });
       setEditMode(null);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -78,7 +126,7 @@ function SettingAccount() {
     setSubmitting(true);
     setError('');
     try {
-      await updatePassword({ oldPassword, newPassword, confirmPassword });
+      await updatePassword({ userId: account.id, oldPassword, newPassword, confirmPassword });
       setEditMode(null);
     } catch (err) {
       setError(getErrorMessage(err));

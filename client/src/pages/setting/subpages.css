@@ -282,6 +282,118 @@
   color: var(--color-primary);
 }
 
+/* 编辑表单页 */
+.form-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-card {
+  padding: 14px;
+}
+
+.form-textarea {
+  height: auto;
+  min-height: 180px;
+  padding: 10px 12px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.form-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 14px;
+}
+
+.form-switch-label {
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+}
+
+.form-switch {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.form-actions .settings-primary-button {
+  flex: 1;
+  width: auto;
+}
+
+.settings-secondary-button {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  transition: background-color 150ms ease;
+}
+
+.settings-secondary-button:hover {
+  background-color: var(--color-hover);
+}
+
+.settings-danger-button {
+  flex: none;
+  min-width: 88px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-md);
+  transition: opacity 150ms ease;
+}
+
+.settings-primary-button:disabled,
+.settings-danger-button:disabled,
+.settings-secondary-button:disabled {
+  opacity: 0.6;
+}
+
+/* 提示词只读详情 */
+.prompt-detail-card {
+  padding: 14px;
+}
+
+.prompt-detail-content {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+/* 列表项状态标签 */
+.item-tag {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary-weak);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+}
+
+.item-tag.is-muted {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-tertiary);
+}
+
 /* 字体大小：预览占上方，滑杆固定在底部 */
 .font-page {
   justify-content: space-between;

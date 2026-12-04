@@ -5,6 +5,36 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "opener:default"
+    "opener:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "http://localhost:*" },
+        { "url": "http://127.0.0.1:*" }
+      ]
+    },
+    "sql:default",
+    "sql:allow-execute",
+    "fs:default",
+    "fs:allow-appdata-write-recursive",
+    {
+      "identifier": "fs:read-all",
+      "allow": [
+        "$HOME",
+        "$HOME/**",
+        "$DESKTOP",
+        "$DESKTOP/**",
+        "$DOCUMENT",
+        "$DOCUMENT/**",
+        "$DOWNLOAD",
+        "$DOWNLOAD/**",
+        "$PICTURE",
+        "$PICTURE/**",
+        "$VIDEO",
+        "$VIDEO/**",
+        "$AUDIO",
+        "$AUDIO/**"
+      ]
+    }
   ]
 }

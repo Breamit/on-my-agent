@@ -1,37 +1,62 @@
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/icons';
-import type { UserLoginDTO } from '../../types';
+import { clearJwtToken, setJwtToken, setStoredUser } from '../../services/auth';
+import { getCurrentUser, login } from '../../services/user';
 import './style.css';
 
-export interface LoginPageProps {
-  /** 登录提交回调，业务接入前为空 */
-  onLogin?: (payload: UserLoginDTO) => void;
-  /** 返回上一页，缺省使用浏览器返回 */
-  onBack?: () => void;
-}
-
-/** 登录页：只负责表单 UI，提交交给 onLogin */
-function Login({ onLogin, onBack }: LoginPageProps) {
+/**
+ * 登录页。
+ * 表单状态和提交入口放在页面里，网络请求和 token 存取放到 services 层。
+ */
+function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const canSubmit = username.trim().length > 0 && password.length > 0;
+  const canSubmit = username.trim().length > 0 && password.length > 0 && !submitting;
 
   const handleBack = () => {
-    if (onBack) {
-      onBack();
-      return;
-    }
     navigate(-1);
   };
 
-  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
-    onLogin?.({ username: username.trim(), password });
+
+    const trimmedUsername = username.trim();
+    setSubmitting(true);
+    setError('');
+
+    try {
+      const token = await login({ username: trimmedUsername, password });
+      setJwtToken(token);
+
+      // 登录成功后同步用户信息，包含用户 ID
+      try {
+        const user = await getCurrentUser();
+        setStoredUser({
+          id: user.id,
+          username: user.username,
+          nickname: user.nickname || user.username,
+        });
+      } catch (err) {
+        // 用户信息没拿到就不算登录完成，避免只存了一半状态
+        clearJwtToken();
+        throw err;
+      }
+
+      const from = (location.state as { from?: string } | null)?.from;
+      navigate(from ?? '/', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '登录失败');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -80,8 +105,10 @@ function Login({ onLogin, onBack }: LoginPageProps) {
             />
           </div>
 
+          {error && <p className="login-error">{error}</p>}
+
           <button type="submit" className="login-submit" disabled={!canSubmit}>
-            登录
+            {submitting ? '登录中...' : '登录'}
           </button>
         </form>
       </main>

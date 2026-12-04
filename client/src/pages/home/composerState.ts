@@ -32,6 +32,45 @@ export interface ComposerResult {
 /** 温度默认值 */
 export const DEFAULT_TEMPERATURE = 0.7;
 
+/**
+ * 拍照结果：File 不能走 sessionStorage 的 JSON 序列化，
+ * 用模块变量在路由之间传递，首页取走后清空。
+ */
+let pendingCameraFiles: File[] = [];
+
+/** 拍照页保存拍到的照片（一次一张） */
+export function saveCameraFiles(files: File[]): void {
+  pendingCameraFiles = files;
+}
+
+/** 首页取走拍照结果并清空；可多次调用累加多张照片 */
+export function takeCameraFiles(): File[] {
+  const files = pendingCameraFiles;
+  pendingCameraFiles = [];
+  return files;
+}
+
+/**
+ * 首页未发送的照片：首页卸载（去拍照 / 设置等）后通过它恢复，
+ * File 同样不能放进 sessionStorage。
+ */
+let composerPhotos: File[] = [];
+
+/** 保存待发送照片 */
+export function saveComposerPhotos(files: File[]): void {
+  composerPhotos = files;
+}
+
+/** 读取待发送照片 */
+export function loadComposerPhotos(): File[] {
+  return composerPhotos;
+}
+
+/** 清空待发送照片 */
+export function clearComposerPhotos(): void {
+  composerPhotos = [];
+}
+
 const STATE_KEY = 'oma:home:composer-state';
 const RESULT_KEY = 'oma:home:composer-result';
 

@@ -13,8 +13,9 @@
     "windows": [
       {
         "title": "client",
-        "width": 800,
-        "height": 600
+        "width": 360,
+        "height": 780,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection"
       }
     ],
     "security": {

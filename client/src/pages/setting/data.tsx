@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import {useState } from 'react';
 import Dialog from '../../components/Dialog';
 import SubPage from '../../components/SubPage';
-import { LOCAL_DB_PATH, clearAllLocalRecords } from './dataService';
+import { getLocalStoragePath, clearAllLocalRecords } from './dataService';
 import './subpages.css';
 
 /** 数据管理：展示本地 SQLite 地址，提供清空历史记录的入口 */
@@ -9,6 +9,8 @@ function SettingData() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
+
+
 
   const openConfirm = () => {
     setError('');
@@ -37,7 +39,7 @@ function SettingData() {
     <SubPage title="数据管理" bodyClassName="settings-content">
       <div className="settings-card data-path-card">
         <p className="data-path-label">本地存储</p>
-        <p className="data-path">{LOCAL_DB_PATH}</p>
+        <p className="data-path">{getLocalStoragePath()}</p>
       </div>
 
       <div className="settings-card">

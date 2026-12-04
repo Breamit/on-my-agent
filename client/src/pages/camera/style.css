@@ -1,0 +1,205 @@
+/* 全屏取景：视频铺满整页，其余控件半透明浮在上面 */
+.camera-page {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #000;
+  /* 交给手势自己处理缩放，禁用浏览器默认的滚动/双击缩放 */
+  touch-action: none;
+}
+
+.camera-video,
+.camera-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-video {
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.camera-zoom-badge {
+  position: absolute;
+  right: 14px;
+  top: calc(env(safe-area-inset-top) + 64px);
+  z-index: 2;
+  min-width: 44px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background-color: #00000066;
+  color: #ffffff;
+  font-size: var(--font-size-xs);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.camera-zoom-badge:hover {
+  background-color: #00000099;
+}
+
+.camera-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(env(safe-area-inset-top) + 52px);
+  padding: env(safe-area-inset-top) 12px 0;
+  background: linear-gradient(to bottom, #00000080, transparent);
+}
+
+.camera-back {
+  position: absolute;
+  left: 12px;
+  top: calc(env(safe-area-inset-top) + 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #0000004d;
+  color: #ffffff;
+  transition: background-color 150ms ease;
+}
+
+.camera-back:hover {
+  background-color: #00000080;
+}
+
+.camera-switch {
+  position: absolute;
+  right: 12px;
+  top: calc(env(safe-area-inset-top) + 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #0000004d;
+  color: #ffffff;
+  transition: background-color 150ms ease;
+}
+
+.camera-switch:hover {
+  background-color: #00000080;
+}
+
+.camera-title {
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.camera-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-sm);
+  color: #ffffffcc;
+}
+
+.camera-error {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: #ffffffcc;
+}
+
+.camera-retry {
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid #ffffff66;
+  border-radius: var(--radius-md);
+  color: #ffffff;
+  font-size: var(--font-size-sm);
+}
+
+.camera-retry:hover {
+  background-color: #ffffff1a;
+}
+
+/* 底部按钮区：半透明渐变，不遮挡画面 */
+.camera-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 56px;
+  padding: 18px 0 calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #00000066, transparent);
+}
+
+.camera-shutter {
+  width: 68px;
+  height: 68px;
+  border: 4px solid #ffffffcc;
+  border-radius: 50%;
+  background-color: #ffffff33;
+  transition: transform 120ms ease, opacity 150ms ease;
+}
+
+.camera-shutter:active {
+  transform: scale(0.94);
+}
+
+.camera-shutter:disabled {
+  opacity: 0.4;
+}
+
+/* 重拍 / 使用照片：圆形图标按钮 */
+.camera-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background-color: #0000004d;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.camera-action:hover {
+  background-color: #00000080;
+}
+
+.camera-action:active {
+  transform: scale(0.94);
+}
+
+/* 白色回收 / 重拍 */
+.camera-retake {
+  color: #ffffff;
+}
+
+/* 绿色确认，颜色来自主题变量 */
+.camera-confirm {
+  color: var(--color-success);
+}

@@ -1,16 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ChangeEvent, KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ChangeEvent, KeyboardEvent, SubmitEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ChatSidebar from '../../components/ChatSidebar';
+import type {
+  ConversationAction,
+  ConversationGroup,
+  ConversationItem,
+} from '../../components/ChatSidebar';
 import ChatMessage from '../../components/ChatMessage';
 import type { ChatMessageData } from '../../components/ChatMessage';
+import Dialog from '../../components/Dialog';
 import { Icon } from '../../components/icons';
 import type { IconName } from '../../components/icons';
+import { getStoredUser, hasJwtToken } from '../../services/auth';
+import { listModels } from '../../services/model';
+import {
+  createSession,
+  deleteSession,
+  getSessionDetail,
+  listSessions,
+  updateSession,
+} from '../../services/session';
+import type { SessionVO } from '../../types';
 import {
   DEFAULT_TEMPERATURE,
+  clearComposerPhotos,
   clearComposerState,
+  loadComposerPhotos,
   loadComposerState,
+  saveComposerPhotos,
   saveComposerState,
+  takeCameraFiles,
   takeComposerResult,
 } from './composerState';
 import type { ComposerAction, ComposerResult } from './composerState';
@@ -21,7 +41,8 @@ export interface HomePageProps {
   title?: string;
   messages?: ChatMessageData[];
   isSending?: boolean;
-  onSend?: (content: string) => void;
+  /** 提交内容；photos 为顺带提交的照片，可同时多张；sessionId 为首次发送时新建的会话 */
+  onSend?: (content: string, photos: File[], sessionId: string) => void;
   /** 新建会话（预留，业务接入前可选） */
   onNewChat?: () => void;
   /** 消息操作回调（预留，业务接入前可选） */
@@ -39,40 +60,73 @@ export interface HomePageProps {
   onPickImage?: () => void;
 }
 
-/** 占位消息，接入会话接口后删除 */
-const DEMO_MESSAGES: ChatMessageData[] = [
-  {
-    id: 'demo-m1',
-    role: 'user',
-    content: '帮我梳理一下今天的开发任务，按优先级排一下。',
-  },
-  {
-    id: 'demo-m2',
-    role: 'assistant',
-    content: '## 好的，先列出待办项，再按紧急程度和依赖关系排序。\n你可以把今天的任务发给我。',
-  },
-  {
-    id: 'demo-m3',
-    role: 'user',
-    content: '接口联调、补 UI 细节、写同步逻辑。',
-  },
-  {
-    id: 'demo-m4',
-    role: 'assistant',
-    content: `建议顺序：1. 先补 UI 细节，改动小、能快速验证；2. 接口联调，需要和同事确认时间；3. 同步逻辑放最后，改动面较大。
+/** 默认空消息列表，避免每次渲染新建数组触发滚动 effect */
+const EMPTY_MESSAGES: ChatMessageData[] = [];
 
-行内公式：$E = mc^2$
-
-\`\`\`ts
-async function sync(): Promise<void> {
-  const pending = await loadPendingMessages();
-  await pushToServer(pending);
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '操作失败';
 }
-\`\`\`
 
-块级公式：$$\\frac{a}{b} = c$$`,
-  },
-];
+/** 标题为空（首条消息还没生成标题）时显示占位 */
+function displaySessionTitle(session: SessionVO): string {
+  return session.title.trim() || '新对话';
+}
+
+/** 置顶优先，其余按最近对话时间倒序 */
+function sortSessions(sessions: SessionVO[]): SessionVO[] {
+  return [...sessions].sort((a, b) => {
+    if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+    const aTime = a.last_conversation_at ?? a.created_at;
+    const bTime = b.last_conversation_at ?? b.created_at;
+    return bTime.localeCompare(aTime);
+  });
+}
+
+/** 按最近活动时间给会话分组，置顶单独一组 */
+function buildSessionGroups(sessions: SessionVO[]): ConversationGroup[] {
+  const pinned: ConversationItem[] = [];
+  const today: ConversationItem[] = [];
+  const yesterday: ConversationItem[] = [];
+  const week: ConversationItem[] = [];
+  const earlier: ConversationItem[] = [];
+
+  /** 今天零点往前推几天的时间戳 */
+  const startOfDay = (daysAgo: number): number => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - daysAgo);
+    return date.getTime();
+  };
+  const todayStart = startOfDay(0);
+  const yesterdayStart = startOfDay(1);
+  const weekStart = startOfDay(7);
+
+  for (const session of sessions) {
+    const item: ConversationItem = {
+      id: session.id,
+      title: displaySessionTitle(session),
+      isPinned: session.is_pinned,
+    };
+    if (session.is_pinned) {
+      pinned.push(item);
+      continue;
+    }
+
+    const time = Date.parse(session.last_conversation_at ?? session.created_at);
+    if (time >= todayStart) today.push(item);
+    else if (time >= yesterdayStart) yesterday.push(item);
+    else if (time >= weekStart) week.push(item);
+    else earlier.push(item);
+  }
+
+  return [
+    { label: '置顶', items: pinned },
+    { label: '今天', items: today },
+    { label: '昨天', items: yesterday },
+    { label: '七天内', items: week },
+    { label: '更早', items: earlier },
+  ].filter((group) => group.items.length > 0);
+}
 
 interface ComposerActionItem {
   action: ComposerAction;
@@ -100,6 +154,40 @@ function parseHexColor(color: string): number[] | null {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
+interface PhotoThumbProps {
+  file: File;
+  label: string;
+  onRemove: () => void;
+}
+
+/** 待发送照片缩略图：自己管理 object URL，卸载时释放 */
+function PhotoThumb({ file, label, onRemove }: PhotoThumbProps) {
+  const [url, setUrl] = useState('');
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+      setUrl('');
+    };
+  }, [file]);
+
+  return (
+    <div className="composer-photo">
+      {url && <img src={url} alt={label} />}
+      <button
+        type="button"
+        className="composer-photo-remove"
+        onClick={onRemove}
+        aria-label="移除照片"
+      >
+        <Icon name="close" size={12} />
+      </button>
+    </div>
+  );
+}
+
 /** 强度文字颜色：随滑杆位置在主题主色和警示色之间插值 */
 function getStrengthColor(value: number): string {
   const rootStyle = getComputedStyle(document.documentElement);
@@ -112,8 +200,8 @@ function getStrengthColor(value: number): string {
 
 /** 首页：对话主界面 */
 function Home({
-  title = '当前对话标题',
-  messages = DEMO_MESSAGES,
+  title,
+  messages = EMPTY_MESSAGES,
   isSending = false,
   onSend,
   onNewChat,
@@ -138,6 +226,19 @@ function Home({
   const [temperature, setTemperature] = useState(
     restoredState?.temperature ?? DEFAULT_TEMPERATURE,
   );
+  // 待发送照片：每次拍照带回一张，多次拍照累加，发送时一起提交
+  const [photos, setPhotos] = useState<File[]>(loadComposerPhotos);
+
+  // 会话列表与当前会话
+  const [sessions, setSessions] = useState<SessionVO[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState('');
+  const [sessionBusy, setSessionBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [renameTarget, setRenameTarget] = useState<SessionVO | null>(null);
+  const [renameTitle, setRenameTitle] = useState('');
+  const [renameError, setRenameError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<SessionVO | null>(null);
+  const [storedUser] = useState(getStoredUser);
 
   const listRef = useRef<HTMLElement>(null);
 
@@ -151,6 +252,32 @@ function Home({
     const result = takeComposerResult();
     if (result) onComposerResult?.(result);
   }, [onComposerResult]);
+
+  // 拍照页返回时取走照片；多次拍照会累加，发送时一起提交
+  useEffect(() => {
+    const files = takeCameraFiles();
+    if (files.length === 0) return;
+    setPhotos((prev) => {
+      const next = [...prev, ...files];
+      saveComposerPhotos(next);
+      return next;
+    });
+  }, []);
+
+  // 登录后加载会话列表
+  const loadSessions = useCallback(async () => {
+    if (!hasJwtToken()) return;
+    try {
+      const page = await listSessions(1, 100);
+      setSessions(sortSessions(page.items));
+    } catch (err) {
+      setNotice(getErrorMessage(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSessions();
+  }, [loadSessions]);
 
   // 消息变化后滚动到底部
   useEffect(() => {
@@ -169,18 +296,64 @@ function Home({
   /** 离开首页前保存输入区状态，返回时恢复 */
   const persistComposer = () => {
     saveComposerState({ draft, deepThink, webSearch, temperature });
+    saveComposerPhotos(photos);
   };
 
   const handleDraftChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     setDraft(event.target.value);
   };
 
-  const handleSend = () => {
+  /** 移除一张待发送照片，并同步模块级存储 */
+  const removePhoto = (index: number) => {
+    setPhotos((prev) => {
+      const next = prev.filter((_, itemIndex) => itemIndex !== index);
+      saveComposerPhotos(next);
+      return next;
+    });
+  };
+
+  /** 首次发送时创建会话，之后直接沿用当前会话 */
+  const ensureSession = async (): Promise<string | null> => {
+    if (activeSessionId) return activeSessionId;
+
+    if (!hasJwtToken()) {
+      persistComposer();
+      navigate('/login', { state: { from: '/' } });
+      return null;
+    }
+
+    const models = await listModels(true);
+    const model = models.find((item) => item.is_default) ?? models[0];
+    if (!model) {
+      setNotice('还没有可用的模型配置，请先在设置中添加并启用一个模型。');
+      return null;
+    }
+
+    const session = await createSession({ model_config_id: model.id });
+    setSessions((prev) => sortSessions([session, ...prev]));
+    setActiveSessionId(session.id);
+    return session.id;
+  };
+
+  const handleSend = async () => {
     const content = draft.trim();
-    if (!content || isSending) return;
-    onSend?.(content);
-    setDraft('');
-    setActionsOpen(false);
+    if (!content || isSending || sessionBusy) return;
+
+    setSessionBusy(true);
+    try {
+      const sessionId = await ensureSession();
+      if (!sessionId) return;
+
+      onSend?.(content, photos, sessionId);
+      setDraft('');
+      setActionsOpen(false);
+      setPhotos([]);
+      clearComposerPhotos();
+    } catch (err) {
+      setNotice(getErrorMessage(err));
+    } finally {
+      setSessionBusy(false);
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -241,6 +414,103 @@ function Home({
     setDeepThink((value) => !value);
   };
 
+  /** 新建会话：只重置为「新对话」，首次发送时才真正创建 */
+  const handleNewChat = () => {
+    if (onNewChat) {
+      onNewChat();
+      return;
+    }
+    setActiveSessionId('');
+    setActionsOpen(false);
+  };
+
+  /** 选中会话，并刷新一次详情，保证自动生成的标题是最新的 */
+  const handleSelectSession = async (id: string) => {
+    setActiveSessionId(id);
+    try {
+      const detail = await getSessionDetail(id);
+      setSessions((prev) => sortSessions(prev.map((item) => (item.id === id ? detail : item))));
+    } catch {
+      // 详情刷新失败时沿用列表里的数据
+    }
+  };
+
+  /** 置顶 / 取消置顶 */
+  const togglePin = async (target: SessionVO) => {
+    try {
+      const updated = await updateSession({
+        id: target.id,
+        is_pinned: !target.is_pinned,
+      });
+      setSessions((prev) =>
+        sortSessions(prev.map((item) => (item.id === target.id ? updated : item))),
+      );
+    } catch (err) {
+      setNotice(getErrorMessage(err));
+    }
+  };
+
+  const handleItemAction = (action: ConversationAction, id: string) => {
+    const target = sessions.find((item) => item.id === id);
+    if (!target) return;
+
+    if (action === 'rename') {
+      setRenameTarget(target);
+      setRenameTitle(displaySessionTitle(target));
+      setRenameError('');
+    } else if (action === 'pin') {
+      void togglePin(target);
+    } else if (action === 'delete') {
+      setDeleteTarget(target);
+    }
+  };
+
+  const handleRenameSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!renameTarget || sessionBusy) return;
+
+    const nextTitle = renameTitle.trim();
+    if (!nextTitle) {
+      setRenameError('请输入会话标题');
+      return;
+    }
+
+    setRenameError('');
+    setSessionBusy(true);
+    try {
+      const updated = await updateSession({ id: renameTarget.id, title: nextTitle });
+      setSessions((prev) =>
+        sortSessions(prev.map((item) => (item.id === renameTarget.id ? updated : item))),
+      );
+      setRenameTarget(null);
+    } catch (err) {
+      setRenameError(getErrorMessage(err));
+    } finally {
+      setSessionBusy(false);
+    }
+  };
+
+  const handleDeleteSession = async () => {
+    if (!deleteTarget || sessionBusy) return;
+
+    setSessionBusy(true);
+    try {
+      await deleteSession(deleteTarget.id);
+      setSessions((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      if (activeSessionId === deleteTarget.id) setActiveSessionId('');
+      setDeleteTarget(null);
+    } catch (err) {
+      setNotice(getErrorMessage(err));
+    } finally {
+      setSessionBusy(false);
+    }
+  };
+
+  const activeSession = sessions.find((item) => item.id === activeSessionId);
+  const headerTitle = title ?? (activeSession ? displaySessionTitle(activeSession) : '新对话');
+  const sessionGroups = buildSessionGroups(sessions);
+  const userName = storedUser?.nickname || storedUser?.username || '未登录';
+
   return (
     <div className="chat-page">
       <header className="chat-header">
@@ -256,14 +526,14 @@ function Home({
           <button
             type="button"
             className="icon-button"
-            onClick={() => onNewChat?.()}
+            onClick={handleNewChat}
             aria-label="新建会话"
           >
             <Icon name="plus" size={22} />
           </button>
         </div>
-        <h1 className="chat-title" title={title}>
-          {title}
+        <h1 className="chat-title" title={headerTitle}>
+          {headerTitle}
         </h1>
         <div className="chat-header-side chat-header-side-end">
           <button
@@ -297,6 +567,19 @@ function Home({
       </main>
 
       <footer className="chat-composer">
+        {photos.length > 0 && (
+          <div className="composer-photos">
+            {photos.map((file, index) => (
+              <PhotoThumb
+                key={`${file.name}-${index}`}
+                file={file}
+                label={`待发送照片 ${index + 1}`}
+                onRemove={() => removePhoto(index)}
+              />
+            ))}
+          </div>
+        )}
+
         {actionsOpen && (
           <div className="composer-actions">
             {COMPOSER_ACTIONS.map((item) => (
@@ -398,12 +681,112 @@ function Home({
 
       <ChatSidebar
         open={sidebarOpen}
+        groups={sessionGroups}
+        activeId={activeSessionId}
+        userName={userName}
         onClose={() => setSidebarOpen(false)}
+        onSelect={handleSelectSession}
+        onItemAction={handleItemAction}
         onOpenSettings={() => {
           setSidebarOpen(false);
           openSettings();
         }}
       />
+
+      <Dialog
+        open={renameTarget !== null}
+        title="重命名会话"
+        onClose={() => {
+          if (!sessionBusy) setRenameTarget(null);
+        }}
+        dismissible={!sessionBusy}
+        footer={
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="dialog-button"
+              onClick={() => setRenameTarget(null)}
+              disabled={sessionBusy}
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              form="rename-session-form"
+              className="dialog-button is-primary"
+              disabled={sessionBusy}
+            >
+              {sessionBusy ? '保存中...' : '保存'}
+            </button>
+          </div>
+        }
+      >
+        <form id="rename-session-form" onSubmit={handleRenameSubmit}>
+          <div className="chat-dialog-field">
+            <label className="chat-dialog-label" htmlFor="rename-session-input">
+              标题
+            </label>
+            <input
+              id="rename-session-input"
+              className="chat-dialog-input"
+              value={renameTitle}
+              onChange={(event) => setRenameTitle(event.target.value)}
+              placeholder="请输入会话标题"
+            />
+          </div>
+          {renameError && <p className="chat-dialog-error">{renameError}</p>}
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={deleteTarget !== null}
+        title="删除会话"
+        onClose={() => {
+          if (!sessionBusy) setDeleteTarget(null);
+        }}
+        dismissible={!sessionBusy}
+        footer={
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="dialog-button"
+              onClick={() => setDeleteTarget(null)}
+              disabled={sessionBusy}
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              className="dialog-button is-danger"
+              onClick={handleDeleteSession}
+              disabled={sessionBusy}
+            >
+              {sessionBusy ? '删除中...' : '删除'}
+            </button>
+          </div>
+        }
+      >
+        <p className="chat-dialog-text">删除后该会话将从列表中移除，且无法恢复。</p>
+      </Dialog>
+
+      <Dialog
+        open={notice !== ''}
+        title="提示"
+        onClose={() => setNotice('')}
+        footer={
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="dialog-button is-primary"
+              onClick={() => setNotice('')}
+            >
+              知道了
+            </button>
+          </div>
+        }
+      >
+        <p className="chat-dialog-text">{notice}</p>
+      </Dialog>
     </div>
   );
 }

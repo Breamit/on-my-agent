@@ -95,6 +95,12 @@
   background-color: var(--color-input-bg-focus);
 }
 
+.login-error {
+  margin-top: -4px;
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+}
+
 .login-submit {
   height: 48px;
   margin-top: 4px;

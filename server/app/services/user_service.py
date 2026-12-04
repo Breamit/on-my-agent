@@ -12,6 +12,8 @@ from app.schemas.user import (UserCreateDTO, UserLoginDTO, UserModifyDTO,
                               UserVO)
 from app.utils.password import bcrypt, equals
 from app.common.jwt import create_jwt
+from sqlalchemy import select
+from app.common.context import context
 
 
 async def create_user(db: AsyncSession, dto: UserCreateDTO) -> UserVO:
@@ -90,4 +92,11 @@ async def login(db: AsyncSession , dto: UserLoginDTO) -> str:
             }
         )
 
+async def user_info(db: AsyncSession) -> UserVO:
+    res = await db.scalar(
+        select(User).where(
+            User.id == context.data["user_id"]
+        )
+    )
 
+    return res

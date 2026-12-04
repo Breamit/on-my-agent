@@ -70,6 +70,13 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.sidebar-empty {
+  padding: 24px 8px;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+}
+
 .sidebar-group + .sidebar-group {
   margin-top: 12px;
 }

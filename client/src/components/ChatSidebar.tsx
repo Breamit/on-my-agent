@@ -4,10 +4,12 @@ import { createPortal } from 'react-dom';
 import { Icon } from './icons';
 import './ChatSidebar.css';
 
-/** 会话摘要，字段后续与会话接口对齐 */
+/** 会话摘要 */
 export interface ConversationItem {
   id: string;
   title: string;
+  /** 是否置顶，用于切换菜单文案 */
+  isPinned?: boolean;
 }
 
 /** 按时间分组的会话列表 */
@@ -17,12 +19,12 @@ export interface ConversationGroup {
 }
 
 /** 会话项操作 */
-export type ConversationAction = 'delete' | 'rename' | 'pin' | 'multi';
+export type ConversationAction = 'delete' | 'rename' | 'pin';
 
 export interface ChatSidebarProps {
   /** 是否展开 */
   open: boolean;
-  /** 会话分组，缺省使用占位数据 */
+  /** 会话分组 */
   groups?: ConversationGroup[];
   /** 当前选中会话 id */
   activeId?: string;
@@ -35,45 +37,21 @@ export interface ChatSidebarProps {
   onItemAction?: (action: ConversationAction, id: string) => void;
 }
 
-/** 占位会话数据，接入会话接口后删除 */
-const DEMO_GROUPS: ConversationGroup[] = [
-  {
-    label: '今天',
-    items: [
-      { id: 'demo-1', title: '如何优化项目结构' },
-      { id: 'demo-2', title: 'SSE 流式输出的实现细节' },
-      { id: 'demo-3', title: 'Tauri 打包问题排查' },
-    ],
-  },
-  {
-    label: '七天前',
-    items: [
-      { id: 'demo-4', title: 'React 19 新特性整理' },
-      { id: 'demo-5', title: '数据库表结构讨论' },
-    ],
-  },
-  {
-    label: '更早',
-    items: [{ id: 'demo-6', title: '快速排序算法讲解' }],
-  },
-];
-
 /** 三个点菜单里的操作项 */
 const ITEM_ACTIONS: Array<{ action: ConversationAction; label: string; danger?: boolean }> = [
   { action: 'pin', label: '置顶' },
   { action: 'rename', label: '重命名' },
-  { action: 'multi', label: '多选' },
   { action: 'delete', label: '删除', danger: true },
 ];
 
 /** 菜单尺寸，用于贴边时收敛位置 */
 const ITEM_MENU_WIDTH = 148;
-const ITEM_MENU_HEIGHT = 180;
+const ITEM_MENU_HEIGHT = 140;
 
 /** 历史对话侧栏：从左侧滑出，覆盖部分做高斯模糊 */
 function ChatSidebar({
   open,
-  groups = DEMO_GROUPS,
+  groups = [],
   activeId,
   userName = '用户ID',
   onClose,
@@ -129,6 +107,12 @@ function ChatSidebar({
     setItemMenu(null);
   };
 
+  /** 当前弹出菜单对应的会话，用于把「置顶」改成「取消置顶」 */
+  const menuItem = itemMenu
+    ? groups.flatMap((group) => group.items).find((item) => item.id === itemMenu.id)
+    : undefined;
+  const hasItems = groups.some((group) => group.items.length > 0);
+
   return (
     <div className={`sidebar-layer ${open ? 'is-open' : ''}`} aria-hidden={!open}>
       <div className="sidebar-backdrop" onClick={onClose} />
@@ -146,6 +130,7 @@ function ChatSidebar({
         </div>
 
         <nav className="sidebar-scroll">
+          {!hasItems && <p className="sidebar-empty">还没有会话</p>}
           {groups.map((group) => (
             <section className="sidebar-group" key={group.label}>
               <h2 className="sidebar-group-title">{group.label}</h2>
@@ -205,17 +190,21 @@ function ChatSidebar({
               role="menu"
               aria-label="会话操作"
             >
-              {ITEM_ACTIONS.map((item) => (
-                <button
-                  key={item.action}
-                  type="button"
-                  role="menuitem"
-                  className={`sidebar-item-menu-action ${item.danger ? 'is-danger' : ''}`}
-                  onClick={() => handleItemAction(item.action)}
-                >
-                  {item.label}
-                </button>
-              ))}
+              {ITEM_ACTIONS.map((item) => {
+                const label =
+                  item.action === 'pin' && menuItem?.isPinned ? '取消置顶' : item.label;
+                return (
+                  <button
+                    key={item.action}
+                    type="button"
+                    role="menuitem"
+                    className={`sidebar-item-menu-action ${item.danger ? 'is-danger' : ''}`}
+                    onClick={() => handleItemAction(item.action)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>,
           document.body,

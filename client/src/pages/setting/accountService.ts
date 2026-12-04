@@ -1,45 +1,53 @@
+import { REQUEST } from '../../constant/url';
 import type { UserVO } from '../../types';
+import { httputils, unwrapResult } from '../../utils/httputils';
 
 /**
  * 账号信息接口层。
- * 页面只负责收集数据，参数校验和后续请求都集中在这里。
+ * 页面只负责收集数据，参数校验和请求都集中在这里。
  */
 
-/** 占位账号数据，后续替换为 /user/me 返回 */
+/** 占位账号数据，未登录时展示 */
 export const DEMO_ACCOUNT: UserVO = {
   id: 'demo-user',
-  username: 'user_id',
-  nickname: '示例昵称',
+  username: '请登录',
+  nickname: '请登录',
   created_at: '2026-01-01T00:00:00Z',
 };
 
 export interface UpdateNicknamePayload {
+  userId: string;
   nickname: string;
 }
 
 export interface UpdatePasswordPayload {
+  userId: string;
   oldPassword: string;
   newPassword: string;
   confirmPassword: string;
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
+/** 修改用户接口的完整地址 */
+function modifyUserUrl(userId: string): string {
+  return `${REQUEST}/user/modify/${encodeURIComponent(userId)}`;
 }
 
-/** 修改昵称：校验通过后在这里调用服务端接口 */
-export async function updateNickname(payload: UpdateNicknamePayload): Promise<void> {
+/** 修改昵称：PUT /api/v1/user/modify/{user_id} */
+export async function updateNickname(payload: UpdateNicknamePayload): Promise<UserVO> {
   const nickname = payload.nickname.trim();
   if (!nickname) throw new Error('昵称不能为空');
   if (nickname.length > 64) throw new Error('昵称最多 64 个字符');
 
-  // TODO: 调用 PUT /api/v1/user/modify/{user_id}
-  await delay(300);
+  return unwrapResult(
+    await httputils.put<UserVO>(modifyUserUrl(payload.userId), {
+      nickname,
+    }),
+  );
 }
 
-/** 修改密码：原密码、新密码、确认密码一起传入，校验后提交 */
-export async function updatePassword(payload: UpdatePasswordPayload): Promise<void> {
-  const { oldPassword, newPassword, confirmPassword } = payload;
+/** 修改密码：确认密码只在前端校验，不提交给后端 */
+export async function updatePassword(payload: UpdatePasswordPayload): Promise<UserVO> {
+  const { userId, oldPassword, newPassword, confirmPassword } = payload;
   if (!oldPassword || !newPassword || !confirmPassword) {
     throw new Error('请填写完整的密码信息');
   }
@@ -53,6 +61,10 @@ export async function updatePassword(payload: UpdatePasswordPayload): Promise<vo
     throw new Error('新密码不能与原密码相同');
   }
 
-  // TODO: 调用修改密码接口，旧密码是否正确由服务端校验
-  await delay(300);
+  return unwrapResult(
+    await httputils.put<UserVO>(modifyUserUrl(userId), {
+      old_password: oldPassword,
+      new_password: newPassword,
+    }),
+  );
 }

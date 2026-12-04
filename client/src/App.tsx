@@ -9,7 +9,7 @@ import SettingFont from './pages/setting/font';
 import SettingModel from './pages/setting/model';
 import ModelModify from './pages/setting/model-modify';
 import SettingPrompt from './pages/setting/prompt';
-import PromptModify from './pages/setting/prompt-modify';
+import PromptDetail from './pages/setting/prompt-detail';
 import Camera from './pages/camera';
 import Workspace from './pages/workspace';
 import Login from './pages/login';
@@ -33,7 +33,7 @@ function App() {
         <Route path="/setting/model" element={<SettingModel />} />
         <Route path="/setting/model/modify" element={<ModelModify />} />
         <Route path="/setting/prompt" element={<SettingPrompt />} />
-        <Route path="/setting/prompt/modify" element={<PromptModify />} />
+        <Route path="/setting/prompt/detail" element={<PromptDetail />} />
         {/* 其余设置二级页面（占位） */}
         <Route path="/setting/:section" element={<SettingDetail />} />
         {/* 拍照页（占位） */}

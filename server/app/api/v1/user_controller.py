@@ -8,7 +8,7 @@ from app.schemas.user import UserCreateDTO, UserVO , UserModifyDTO , UserLoginDT
 from app.services import user_service
 from app.utils.db import get_db
 from app.utils.logger import get_logger
-
+from app.common.context import context
 
 router = APIRouter(prefix="/user", tags=["user"])
 log = get_logger(__name__)
@@ -59,7 +59,14 @@ async def user_login(
 ) -> Result[str]:
     log.info("user login:%s" , dto)
     return Result.ok(await user_service.login(db , dto))
-    
+
+@router.get("/me" , response_model=Result[UserVO] , summary="获取对应的用户信息")
+async def user_info(
+    db: AsyncSession = Depends(get_db)
+):
+    # 通过携带的JWT令牌判断是谁，返回对应的VO
+    log.info("用户%s获取个人信息",context.data["user_id"] or "unknow")
+    return Result.ok(await user_service.user_info(db))
 
 
 
