@@ -2,3 +2,5 @@ CLAUDE.md
 /docs/*dev.md
 .rsyncignore
 /docs/*.html
+/data
+/skills

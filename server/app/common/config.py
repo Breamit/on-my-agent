@@ -45,9 +45,18 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(..., description="JWT 签名密钥")
     jwt_ttl_millis: int = Field(..., gt=0, description="JWT 有效期（毫秒）")
 
-    # API KEY 加密
-    aes_key: str = Field(..., description="AES-256-GCM 主密钥，Base64 编码的 32 字节")
+    # 上传与执行
+    max_upload_size: int = Field(..., gt=0, description="单次上传文件大小上限（字节）")
+    llm_timeout: int = Field(..., gt=0, description="单次模型调用超时（秒）")
+    skill_timeout: int = Field(..., gt=0, description="单次技能执行超时（秒）")
+    agent_max_turns: int = Field(..., ge=1, description="Agent 工具循环最大轮数")
 
+    # API KEY 加密
+    aes_key: str = Field(..., description="AES-256-GCM 主密钥，Base64 编码的 32 字节")  
+
+    # 工作区与技能
+    workspace_root : str = Field(... , description="工作区根目录")
+    skill_root : str = Field(... , description="技能目录")
 
 
 # 全局唯一配置对象，其他模块直接 from app.common.config import settings

@@ -14,7 +14,7 @@ from app.utils.password import bcrypt, equals
 from app.common.jwt import create_jwt
 from sqlalchemy import select
 from app.common.context import context
-
+from app.services import workspace_service
 
 async def create_user(db: AsyncSession, dto: UserCreateDTO) -> UserVO:
     """创建用户：查重 → 组装实体 → 交给 Repo 入库 → 提交 → 转 VO。"""
@@ -28,7 +28,10 @@ async def create_user(db: AsyncSession, dto: UserCreateDTO) -> UserVO:
         password=bcrypt(dto.password),
     )
     user_repo.add(db, user)
-    await db.commit()
+    await db.commit()   
+
+    # 创建用户目录
+    await workspace_service.create_user_workspace(user.id)
 
     return UserVO.model_validate(user)
 

@@ -2,6 +2,8 @@
 .settings-content {
   gap: 12px;
   padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+  scrollbar-width: none;          /* Firefox 64+ */
+  -ms-overflow-style: none;       /* IE 10+ / 旧 Edge */
 }
 
 .settings-card {

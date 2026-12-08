@@ -61,6 +61,8 @@ CREATE TABLE `session` (
   `user_id` char(36) NOT NULL,
   `model_config_id` char(36) NULL DEFAULT NULL,
   `system_prompt` int NULL DEFAULT 0,
+  `context_summary` text NULL,
+  `summary_until_seq` bigint NOT NULL DEFAULT 0,
   `input_token_used` bigint NOT NULL DEFAULT 0,
   `output_token_used` bigint NOT NULL DEFAULT 0,
   `is_pinned` tinyint NOT NULL DEFAULT 0,
